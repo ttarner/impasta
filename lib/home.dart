@@ -132,22 +132,35 @@ class Home extends StatefulWidget {
 
 Widget buildIngredient(String name, int amount, IconData icon) {
   return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Icon(icon, color: primaryColor, size: 22),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: mutedOrange,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: primaryColor, size: 18),
+        ),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             name,
-            style: const TextStyle(fontSize: 16, color: secondaryTextColor),
+            style: const TextStyle(
+              fontSize: 15,
+              color: secondaryTextColor,
+              height: 1.2,
+            ),
           ),
         ),
         Text(
           '${amount.toString()} gr',
           style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
             color: primaryTextColor,
           ),
         ),
@@ -413,40 +426,53 @@ class HomeState extends State<Home> {
     return Container(
       decoration: BoxDecoration(
         color: mutedOrange,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(12),
       ),
       clipBehavior: Clip.antiAlias,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: 48,
-            height: 48,
+            width: 30,
+            height: 30,
             child: Material(
               color: Colors.transparent,
               child: InkWell(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(12),
+                  bottomLeft: Radius.circular(12),
+                ),
                 onTap: () {
                   HapticFeedback.lightImpact();
                   updateIngredients(() => counter.decrement());
                 },
                 child: const Center(
-                  child: Icon(Icons.remove, color: primaryColor, size: 22),
+                  child: Icon(Icons.remove, color: primaryColor, size: 18),
                 ),
               ),
             ),
           ),
+          Container(
+            width: 1,
+            height: 18,
+            color: primaryColor.withOpacity(0.32),
+          ),
           SizedBox(
-            width: 48,
-            height: 48,
+            width: 30,
+            height: 30,
             child: Material(
               color: Colors.transparent,
               child: InkWell(
+                borderRadius: const BorderRadius.only(
+                  topRight: Radius.circular(12),
+                  bottomRight: Radius.circular(12),
+                ),
                 onTap: () {
                   HapticFeedback.lightImpact();
                   updateIngredients(() => counter.increment());
                 },
                 child: const Center(
-                  child: Icon(Icons.add, color: primaryColor, size: 22),
+                  child: Icon(Icons.add, color: primaryColor, size: 18),
                 ),
               ),
             ),
@@ -485,14 +511,14 @@ class HomeState extends State<Home> {
             child: Text(
               value,
               style: const TextStyle(
-                fontSize: 22,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: primaryColor,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 10, height: 6),
+        const SizedBox(width: 8, height: 6),
         _buildStepper(counter),
       ],
     );
@@ -592,14 +618,14 @@ class HomeState extends State<Home> {
       child: Column(
         children: [
           SizedBox(
-            height: 46,
+            height: 40,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   label,
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 15,
                     color: secondaryTextColor,
                   ),
                 ),
@@ -617,7 +643,7 @@ class HomeState extends State<Home> {
               child: Text(
                 valueText,
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: primaryColor,
                 ),
@@ -657,12 +683,12 @@ class HomeState extends State<Home> {
               Text(
                 isFresh ? l10n.yeastFresh : l10n.yeastDry,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 13,
                   color: primaryColor,
                 ),
               ),
               const SizedBox(width: 2),
-              const Icon(Icons.swap_horiz, color: primaryColor, size: 16),
+              const Icon(Icons.swap_horiz, color: primaryColor, size: 14),
             ],
           ),
         ),
@@ -727,7 +753,7 @@ class HomeState extends State<Home> {
           ],
         ),
         body: Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
           child: Column(
             children: [
               Card(
@@ -740,12 +766,12 @@ class HomeState extends State<Home> {
                 child: Column(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(14),
+                      padding: const EdgeInsets.all(10),
                       child: buildImpastoRatioWidget(),
                     ),
                     LayoutBuilder(
                       builder: (context, constraints) => Container(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
                         child: HintScrollView(
                           child: ConstrainedBox(
                             constraints: BoxConstraints(
@@ -762,16 +788,14 @@ class HomeState extends State<Home> {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.all(5.0),
-              ),
+              const SizedBox(height: 10),
               LayoutBuilder(
                 builder: (context, constraints) => Card(
                   color: cardColor,
                   surfaceTintColor: cardSurfaceTintColor,
                   shadowColor: cardShadowColor,
                   child: Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
                     child: HintScrollView(
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
@@ -786,63 +810,64 @@ class HomeState extends State<Home> {
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
               Expanded(
                 child: Card(
-                    color: cardColor,
-                    surfaceTintColor: cardSurfaceTintColor,
-                    shadowColor: cardShadowColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: RepaintBoundary(
-                      child: ListView(
-                        physics: const ClampingScrollPhysics(),
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                            child: Text(
-                              AppLocalizations.of(context)!.ingredients,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: secondaryTextColor,
-                                letterSpacing: 0.5,
-                              ),
+                  color: cardColor,
+                  surfaceTintColor: cardSurfaceTintColor,
+                  shadowColor: cardShadowColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Text(
+                            AppLocalizations.of(context)!.ingredients,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: secondaryTextColor,
+                              letterSpacing: 0.5,
                             ),
                           ),
-                          buildIngredient(
-                            AppLocalizations.of(context)!.flour,
-                            ingredients.farina,
-                            Icons.whatshot,
-                          ),
-                          buildIngredient(
-                            AppLocalizations.of(context)!.water,
-                            ingredients.acqua,
-                            Icons.water_drop,
-                          ),
-                          buildIngredient(
-                            yeastType == YeastType.fresh
-                                ? AppLocalizations.of(context)!.yeastFullFresh
-                                : AppLocalizations.of(context)!.yeastFullDry,
-                            ingredients.lievito,
-                            Icons.trending_up,
-                          ),
-                          buildIngredient(
-                            AppLocalizations.of(context)!.salt,
-                            ingredients.sale,
-                            Icons.grain,
-                          ),
-                          buildIngredient(
-                            AppLocalizations.of(context)!.oil,
-                            ingredients.olio,
-                            Icons.oil_barrel,
-                          )
-                        ],
-                      ),
+                        ),
+                        buildIngredient(
+                          AppLocalizations.of(context)!.flour,
+                          ingredients.farina,
+                          Icons.whatshot,
+                        ),
+                        buildIngredient(
+                          AppLocalizations.of(context)!.water,
+                          ingredients.acqua,
+                          Icons.water_drop,
+                        ),
+                        buildIngredient(
+                          yeastType == YeastType.fresh
+                              ? AppLocalizations.of(context)!.yeastFullFresh
+                              : AppLocalizations.of(context)!.yeastFullDry,
+                          ingredients.lievito,
+                          Icons.trending_up,
+                        ),
+                        buildIngredient(
+                          AppLocalizations.of(context)!.salt,
+                          ingredients.sale,
+                          Icons.grain,
+                        ),
+                        buildIngredient(
+                          AppLocalizations.of(context)!.oil,
+                          ingredients.olio,
+                          Icons.oil_barrel,
+                        ),
+                      ],
                     ),
                   ),
                 ),
+              ),
             ],
           ),
         ),
