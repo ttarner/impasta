@@ -16,3 +16,14 @@ double? parseNumber(String text, {bool allowZero = false}) {
   if (value == 0 && !allowZero) return null;
   return value;
 }
+
+/// Whole grams, with a decimal below 10 g and two below 1 g, where they matter:
+/// 315, 3.5, 0.35.
+String formatGrams(double grams, String locale) {
+  final decimals = grams >= 9.95
+      ? 0
+      : grams >= 0.995
+          ? 1
+          : 2;
+  return formatNumber(double.parse(grams.toStringAsFixed(decimals)), locale);
+}

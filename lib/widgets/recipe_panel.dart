@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import 'package:intl/intl.dart';
 import '../consts.dart';
 import '../ingredients.dart';
+import '../numbers.dart';
 
 /// The answer: how many grams of everything. The only solid orange in the app.
 class RecipePanel extends StatelessWidget {
@@ -82,7 +82,7 @@ class RecipePanel extends StatelessWidget {
     final short = MediaQuery.sizeOf(context).height < 500;
     final large = short ? 32.0 : 40.0;
     final small = short ? 23.0 : 26.0;
-    Widget row(String name, int grams, double size) => Padding(
+    Widget row(String name, double grams, double size) => Padding(
           padding: EdgeInsets.symmetric(vertical: short ? 2 : 5),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -155,7 +155,7 @@ TextStyle _labelStyle(double size) => TextStyle(
 
 class _Amount extends StatelessWidget {
   final String name;
-  final int grams;
+  final double grams;
   final double size;
 
   const _Amount(this.name, this.grams, {required this.size});
@@ -186,7 +186,7 @@ class _Amount extends StatelessWidget {
 }
 
 class _Grams extends StatelessWidget {
-  final int grams;
+  final double grams;
   final double size;
 
   const _Grams(this.grams, {required this.size});
@@ -196,7 +196,7 @@ class _Grams extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
     return Text.rich(
       TextSpan(
-        text: NumberFormat.decimalPattern(locale).format(grams),
+        text: formatGrams(grams, locale),
         children: [
           TextSpan(text: ' g', style: TextStyle(fontSize: size * 0.55)),
         ],

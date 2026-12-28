@@ -1,14 +1,17 @@
 enum YeastType { fresh, dry }
 
+/// Grams, unrounded: rounding happens only when they are shown.
 class Ingredients {
-  int farina = 0;
-  int acqua = 0;
-  int lievito = 0;
-  int sale = 0;
-  int olio = 0;
+  double farina = 0;
+  double acqua = 0;
+  double lievito = 0;
+  double sale = 0;
+  double olio = 0;
 
   Ingredients.zero();
   Ingredients(this.farina, this.acqua, this.lievito, this.sale, this.olio);
+
+  double get total => farina + acqua + lievito + sale + olio;
 
   Ingredients operator +(Ingredients other) {
     return Ingredients(

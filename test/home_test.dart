@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:impasta/baking_pan.dart';
 import 'package:impasta/data/baking_pan_repository.dart';
 import 'package:impasta/data/preferences_repository.dart';
 import 'package:impasta/data/preset_repository.dart';
 import 'package:impasta/home.dart';
+import 'package:impasta/ingredients.dart';
 import 'package:impasta/models/preset.dart';
 import 'package:impasta/numbers.dart';
 import 'package:impasta/theme.dart';
@@ -51,7 +53,7 @@ void main() {
         // Flour and oil are in the panel, inside the visible area.
         final oil = tester.getRect(find.text(l10n.oil).last);
         expect(oil.bottom, lessThanOrEqualTo(size.height));
-        expect(find.text('315 g', findRichText: true), findsOneWidget);
+        expect(find.text('299 g', findRichText: true), findsOneWidget);
       });
     }
   }
@@ -80,6 +82,27 @@ void main() {
     await tester.tap(find.text('Aggiungi teglia').last);
     await tester.pumpAndSettle();
     expect(find.text('Inserisci un numero maggiore di 0'), findsNWidgets(2));
+  });
+
+  test('ingredients add up to the dough weight and keep percentages', () {
+    final pan = BakingPan(shape: PanShape.rectangular, dim1: 40, dim2: 30);
+    pan.counter.setNumber(2);
+    for (final type in YeastType.values) {
+      final i =
+          pan.calculateIngredients(PercIngredients(), 0.46, yeastType: type);
+      expect(i.total, closeTo(40 * 30 * 0.46 * 2, 0.001));
+      expect(i.acqua / i.farina, closeTo(0.75, 1e-9));
+      expect(i.sale / i.farina, closeTo(0.024, 1e-9));
+      expect(i.lievito / i.farina,
+          closeTo(type == YeastType.fresh ? 0.011 : 0.011 / 3, 1e-9));
+    }
+  });
+
+  test('small amounts keep their decimals', () {
+    expect(formatGrams(298.7, 'it'), '299');
+    expect(formatGrams(3.29, 'it'), '3,3');
+    expect(formatGrams(0.351, 'it'), '0,35');
+    expect(formatGrams(9.97, 'it'), '10');
   });
 
   test('numbers parse with comma or dot', () {

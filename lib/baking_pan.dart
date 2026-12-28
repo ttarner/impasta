@@ -56,20 +56,22 @@ class BakingPan {
         dim2: (map['dim2'] as num?)?.toDouble() ?? 0,
       );
 
+  /// Splits the dough of these pans into ingredients. Percentages are baker's
+  /// percentages (of the flour) and the parts add up to the dough weight.
   Ingredients calculateIngredients(
       PercIngredients percIngredients, double impastoRatio,
       {YeastType yeastType = YeastType.fresh}) {
-    int dough = getDough(impastoRatio) * counter.value();
-    int flour = (dough / (1 + (percIngredients.water.value() / 100))).round();
-    int water = dough - flour;
-    double yeastPerc = percIngredients.yeast.value();
-    int yeast = ((flour / 100) * yeastPerc).round();
-    if (yeastType == YeastType.dry) {
-      yeast = (yeast / 3).round();
-    }
-    int salt = ((flour / 100) * percIngredients.salt.value()).round();
-    int oil = ((flour / 100) * percIngredients.oil.value()).round();
-    return Ingredients(flour, water, yeast, salt, oil);
+    final dough = area * impastoRatio * counter.value();
+    final water = percIngredients.water.value() / 100;
+    final salt = percIngredients.salt.value() / 100;
+    final oil = percIngredients.oil.value() / 100;
+    // The percentage is for fresh yeast; dry yeast takes a third of it.
+    final yeast = percIngredients.yeast.value() /
+        100 /
+        (yeastType == YeastType.dry ? 3 : 1);
+    final flour = dough / (1 + water + yeast + salt + oil);
+    return Ingredients(
+        flour, flour * water, flour * yeast, flour * salt, flour * oil);
   }
 }
 
