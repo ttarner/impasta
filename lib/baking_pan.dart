@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
 import 'ingredients.dart';
 
 enum PanShape { rectangular, circular }
@@ -33,20 +32,17 @@ class BakingPan {
   String getDescription() {
     switch (shape) {
       case PanShape.rectangular:
-        return '${dim1.round()} x ${dim2.round()} cm';
+        return '${_cm(dim1)} × ${_cm(dim2)} cm';
       case PanShape.circular:
-        return 'd ${dim1.round()} cm';
+        return 'Ø ${_cm(dim1)} cm';
     }
   }
 
-  IconData getIconData() {
-    switch (shape) {
-      case PanShape.rectangular:
-        return Icons.rectangle_rounded;
-      case PanShape.circular:
-        return Icons.circle;
-    }
-  }
+  static String _cm(double value) =>
+      value == value.roundToDouble() ? '${value.round()}' : '$value';
+
+  bool sameSizeAs(BakingPan other) =>
+      shape == other.shape && dim1 == other.dim1 && dim2 == other.dim2;
 
   Map<String, dynamic> toMap() => {
         'shape': shape.name,

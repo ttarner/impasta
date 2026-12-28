@@ -1,8 +1,6 @@
 {
   "@@locale": "it",
-
   "appTitle": "Impasta",
-
   "ingredients": "Ingredienti",
   "flour": "Farina",
   "water": "Acqua",
@@ -13,11 +11,8 @@
   "yeastFullDry": "Lievito Secco",
   "salt": "Sale",
   "oil": "Olio",
-  "doughBall": "Panetto",
-
   "rectangular": "Rettangolare",
   "circular": "Tonda",
-
   "newPan": "Nuova teglia",
   "widthCm": "Larghezza (cm)",
   "heightCm": "Altezza (cm)",
@@ -28,19 +23,17 @@
   "removePanConfirm": "Rimuovere la teglia {description}?",
   "@removePanConfirm": {
     "placeholders": {
-      "description": { "type": "String" }
+      "description": {
+        "type": "String"
+      }
     }
   },
-
   "add": "Aggiungi",
   "cancel": "Annulla",
   "save": "Salva",
   "delete": "Elimina",
   "edit": "Modifica",
   "remove": "Rimuovi",
-
-  "longPressToRestore": "Tieni premuto per ripristinare",
-
   "savedPresets": "Preset salvati",
   "saved": "Salvati",
   "saveCurrentParams": "Salva parametri correnti",
@@ -52,25 +45,74 @@
   "deletePresetConfirm": "Eliminare \"{name}\"?",
   "@deletePresetConfirm": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "presetDeleted": "\"{name}\" eliminato",
   "@presetDeleted": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "noPresets": "Nessun preset salvato",
-  "noPresetsHint": "Premi l'icona salva per salvare\ni parametri correnti",
-
+  "noPresetsHint": "Salva le percentuali del tuo impasto\nper ritrovarle la prossima volta",
   "takePhoto": "Scatta foto",
   "pickFromGallery": "Scegli dalla galleria",
-
   "dbError": "Errore DB: {error}",
   "@dbError": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "pans": "Teglie",
+  "dough": "Impasto",
+  "thickness": "Spessore",
+  "thin": "Sottile",
+  "medium": "Medio",
+  "thick": "Alto",
+  "language": "Lingua",
+  "editPan": "Modifica teglia",
+  "invalidNumber": "Inserisci un numero maggiore di 0",
+  "restoreValue": "Ripristina {value}",
+  "@restoreValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "Ripristina",
+  "resetPansConfirm": "Le teglie che hai aggiunto verranno eliminate.",
+  "pickPansHint": "Scegli quante teglie preparare",
+  "increase": "Aumenta {label}",
+  "@increase": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "decrease": "Diminuisci {label}",
+  "@decrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultPresetName": "Impasto del {date}",
+  "@defaultPresetName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "more": "Altro"
 }

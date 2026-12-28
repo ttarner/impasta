@@ -1,8 +1,6 @@
 {
   "@@locale": "en",
-
   "appTitle": "Impasta",
-
   "ingredients": "Ingredients",
   "flour": "Flour",
   "water": "Water",
@@ -13,11 +11,8 @@
   "yeastFullDry": "Dry Yeast",
   "salt": "Salt",
   "oil": "Oil",
-  "doughBall": "Dough ball",
-
   "rectangular": "Rectangular",
   "circular": "Round",
-
   "newPan": "New pan",
   "widthCm": "Width (cm)",
   "heightCm": "Height (cm)",
@@ -26,16 +21,12 @@
   "resetPans": "Reset pans to default",
   "removePan": "Remove pan",
   "removePanConfirm": "Remove {description} pan?",
-
   "add": "Add",
   "cancel": "Cancel",
   "save": "Save",
   "delete": "Delete",
   "edit": "Edit",
   "remove": "Remove",
-
-  "longPressToRestore": "Long press to restore default",
-
   "savedPresets": "Saved presets",
   "saved": "Saved",
   "saveCurrentParams": "Save current parameters",
@@ -47,10 +38,53 @@
   "deletePresetConfirm": "Delete \"{name}\"?",
   "presetDeleted": "\"{name}\" deleted",
   "noPresets": "No saved presets",
-  "noPresetsHint": "Tap the save icon to save\nyour current parameters",
-
+  "noPresetsHint": "Save your dough percentages\nto find them next time",
   "takePhoto": "Take photo",
   "pickFromGallery": "Pick from gallery",
-
-  "dbError": "DB error: {error}"
+  "dbError": "DB error: {error}",
+  "pans": "Pans",
+  "dough": "Dough",
+  "thickness": "Thickness",
+  "thin": "Thin",
+  "medium": "Medium",
+  "thick": "Thick",
+  "language": "Language",
+  "editPan": "Edit pan",
+  "invalidNumber": "Enter a number greater than 0",
+  "restoreValue": "Restore {value}",
+  "@restoreValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "Restore",
+  "resetPansConfirm": "The pans you added will be deleted.",
+  "pickPansHint": "Choose how many pans to make",
+  "increase": "Increase {label}",
+  "@increase": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "decrease": "Decrease {label}",
+  "@decrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultPresetName": "Dough of {date}",
+  "@defaultPresetName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "more": "More"
 }

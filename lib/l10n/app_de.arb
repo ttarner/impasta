@@ -1,8 +1,6 @@
 {
   "@@locale": "de",
-
   "appTitle": "Impasta",
-
   "ingredients": "Zutaten",
   "flour": "Mehl",
   "water": "Wasser",
@@ -13,11 +11,8 @@
   "yeastFullDry": "Trockenhefe",
   "salt": "Salz",
   "oil": "Öl",
-  "doughBall": "Teigling",
-
   "rectangular": "Rechteckig",
   "circular": "Rund",
-
   "newPan": "Neues Blech",
   "widthCm": "Breite (cm)",
   "heightCm": "Höhe (cm)",
@@ -28,19 +23,17 @@
   "removePanConfirm": "Blech {description} entfernen?",
   "@removePanConfirm": {
     "placeholders": {
-      "description": { "type": "String" }
+      "description": {
+        "type": "String"
+      }
     }
   },
-
   "add": "Hinzufügen",
   "cancel": "Abbrechen",
   "save": "Speichern",
   "delete": "Löschen",
   "edit": "Bearbeiten",
   "remove": "Entfernen",
-
-  "longPressToRestore": "Lange drücken zum Zurücksetzen",
-
   "savedPresets": "Gespeicherte Presets",
   "saved": "Gespeichert",
   "saveCurrentParams": "Aktuelle Parameter speichern",
@@ -52,25 +45,74 @@
   "deletePresetConfirm": "\"{name}\" löschen?",
   "@deletePresetConfirm": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "presetDeleted": "\"{name}\" gelöscht",
   "@presetDeleted": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "noPresets": "Keine gespeicherten Presets",
-  "noPresetsHint": "Tippe auf das Speichern-Symbol um\ndie aktuellen Parameter zu speichern",
-
+  "noPresetsHint": "Speichere die Anteile deines Teigs\nfür das nächste Mal",
   "takePhoto": "Foto aufnehmen",
   "pickFromGallery": "Aus Galerie wählen",
-
   "dbError": "DB-Fehler: {error}",
   "@dbError": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "pans": "Bleche",
+  "dough": "Teig",
+  "thickness": "Dicke",
+  "thin": "Dünn",
+  "medium": "Mittel",
+  "thick": "Dick",
+  "language": "Sprache",
+  "editPan": "Blech bearbeiten",
+  "invalidNumber": "Gib eine Zahl größer als 0 ein",
+  "restoreValue": "Auf {value} zurücksetzen",
+  "@restoreValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "Zurücksetzen",
+  "resetPansConfirm": "Deine hinzugefügten Bleche werden gelöscht.",
+  "pickPansHint": "Wähle, wie viele Bleche du machst",
+  "increase": "{label} erhöhen",
+  "@increase": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "decrease": "{label} verringern",
+  "@decrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultPresetName": "Teig vom {date}",
+  "@defaultPresetName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "more": "Mehr"
 }

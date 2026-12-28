@@ -1,8 +1,6 @@
 {
   "@@locale": "pt",
-
   "appTitle": "Impasta",
-
   "ingredients": "Ingredientes",
   "flour": "Farinha",
   "water": "Água",
@@ -13,11 +11,8 @@
   "yeastFullDry": "Fermento Seco",
   "salt": "Sal",
   "oil": "Azeite",
-  "doughBall": "Bolinha",
-
   "rectangular": "Retangular",
   "circular": "Redonda",
-
   "newPan": "Nova assadeira",
   "widthCm": "Largura (cm)",
   "heightCm": "Altura (cm)",
@@ -28,19 +23,17 @@
   "removePanConfirm": "Remover a assadeira {description}?",
   "@removePanConfirm": {
     "placeholders": {
-      "description": { "type": "String" }
+      "description": {
+        "type": "String"
+      }
     }
   },
-
   "add": "Adicionar",
   "cancel": "Cancelar",
   "save": "Salvar",
   "delete": "Excluir",
   "edit": "Editar",
   "remove": "Remover",
-
-  "longPressToRestore": "Pressione e segure para restaurar",
-
   "savedPresets": "Presets salvos",
   "saved": "Salvos",
   "saveCurrentParams": "Salvar parâmetros atuais",
@@ -52,25 +45,74 @@
   "deletePresetConfirm": "Excluir \"{name}\"?",
   "@deletePresetConfirm": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "presetDeleted": "\"{name}\" excluído",
   "@presetDeleted": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "noPresets": "Nenhum preset salvo",
-  "noPresetsHint": "Toque no ícone salvar para guardar\nos parâmetros atuais",
-
+  "noPresetsHint": "Salve as porcentagens da sua massa\npara a próxima vez",
   "takePhoto": "Tirar foto",
   "pickFromGallery": "Escolher da galeria",
-
   "dbError": "Erro DB: {error}",
   "@dbError": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "pans": "Assadeiras",
+  "dough": "Massa",
+  "thickness": "Espessura",
+  "thin": "Fina",
+  "medium": "Média",
+  "thick": "Grossa",
+  "language": "Idioma",
+  "editPan": "Editar assadeira",
+  "invalidNumber": "Digite um número maior que 0",
+  "restoreValue": "Restaurar {value}",
+  "@restoreValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "Restaurar",
+  "resetPansConfirm": "As assadeiras que você adicionou serão excluídas.",
+  "pickPansHint": "Escolha quantas assadeiras preparar",
+  "increase": "Aumentar {label}",
+  "@increase": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "decrease": "Diminuir {label}",
+  "@decrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultPresetName": "Massa de {date}",
+  "@defaultPresetName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "more": "Mais"
 }

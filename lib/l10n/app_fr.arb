@@ -1,8 +1,6 @@
 {
   "@@locale": "fr",
-
   "appTitle": "Impasta",
-
   "ingredients": "Ingrédients",
   "flour": "Farine",
   "water": "Eau",
@@ -13,11 +11,8 @@
   "yeastFullDry": "Levure Sèche",
   "salt": "Sel",
   "oil": "Huile",
-  "doughBall": "Pâton",
-
   "rectangular": "Rectangulaire",
   "circular": "Ronde",
-
   "newPan": "Nouveau plat",
   "widthCm": "Largeur (cm)",
   "heightCm": "Hauteur (cm)",
@@ -28,19 +23,17 @@
   "removePanConfirm": "Retirer le plat {description} ?",
   "@removePanConfirm": {
     "placeholders": {
-      "description": { "type": "String" }
+      "description": {
+        "type": "String"
+      }
     }
   },
-
   "add": "Ajouter",
   "cancel": "Annuler",
   "save": "Enregistrer",
   "delete": "Supprimer",
   "edit": "Modifier",
   "remove": "Retirer",
-
-  "longPressToRestore": "Appui long pour restaurer",
-
   "savedPresets": "Presets enregistrés",
   "saved": "Enregistrés",
   "saveCurrentParams": "Enregistrer les paramètres actuels",
@@ -52,25 +45,74 @@
   "deletePresetConfirm": "Supprimer \"{name}\" ?",
   "@deletePresetConfirm": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "presetDeleted": "\"{name}\" supprimé",
   "@presetDeleted": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "noPresets": "Aucun preset enregistré",
-  "noPresetsHint": "Appuyez sur l'icône enregistrer pour sauvegarder\nles paramètres actuels",
-
+  "noPresetsHint": "Enregistrez les pourcentages de votre pâte\npour les retrouver la prochaine fois",
   "takePhoto": "Prendre une photo",
   "pickFromGallery": "Choisir dans la galerie",
-
   "dbError": "Erreur DB : {error}",
   "@dbError": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "pans": "Plats",
+  "dough": "Pâte",
+  "thickness": "Épaisseur",
+  "thin": "Fine",
+  "medium": "Moyenne",
+  "thick": "Épaisse",
+  "language": "Langue",
+  "editPan": "Modifier le plat",
+  "invalidNumber": "Saisissez un nombre supérieur à 0",
+  "restoreValue": "Rétablir {value}",
+  "@restoreValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "Rétablir",
+  "resetPansConfirm": "Les plats que vous avez ajoutés seront supprimés.",
+  "pickPansHint": "Choisissez combien de plats préparer",
+  "increase": "Augmenter {label}",
+  "@increase": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "decrease": "Diminuer {label}",
+  "@decrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultPresetName": "Pâte du {date}",
+  "@defaultPresetName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "more": "Plus"
 }

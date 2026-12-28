@@ -1,8 +1,6 @@
 {
   "@@locale": "ja",
-
   "appTitle": "Impasta",
-
   "ingredients": "材料",
   "flour": "小麦粉",
   "water": "水",
@@ -13,11 +11,8 @@
   "yeastFullDry": "乾燥酵母",
   "salt": "塩",
   "oil": "オイル",
-  "doughBall": "生地玉",
-
   "rectangular": "長方形",
   "circular": "丸型",
-
   "newPan": "新しい天板",
   "widthCm": "幅 (cm)",
   "heightCm": "高さ (cm)",
@@ -28,19 +23,17 @@
   "removePanConfirm": "{description}の天板を削除しますか？",
   "@removePanConfirm": {
     "placeholders": {
-      "description": { "type": "String" }
+      "description": {
+        "type": "String"
+      }
     }
   },
-
   "add": "追加",
   "cancel": "キャンセル",
   "save": "保存",
   "delete": "削除",
   "edit": "編集",
   "remove": "削除",
-
-  "longPressToRestore": "長押しでデフォルトに戻す",
-
   "savedPresets": "保存済みプリセット",
   "saved": "保存済み",
   "saveCurrentParams": "現在のパラメータを保存",
@@ -52,25 +45,74 @@
   "deletePresetConfirm": "「{name}」を削除しますか？",
   "@deletePresetConfirm": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "presetDeleted": "「{name}」を削除しました",
   "@presetDeleted": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "noPresets": "保存済みプリセットなし",
-  "noPresetsHint": "保存アイコンをタップして\n現在のパラメータを保存",
-
+  "noPresetsHint": "生地の配合を保存すると\n次回すぐに使えます",
   "takePhoto": "写真を撮る",
   "pickFromGallery": "ギャラリーから選択",
-
   "dbError": "DBエラー: {error}",
   "@dbError": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "pans": "天板",
+  "dough": "生地",
+  "thickness": "厚さ",
+  "thin": "薄め",
+  "medium": "普通",
+  "thick": "厚め",
+  "language": "言語",
+  "editPan": "天板を編集",
+  "invalidNumber": "0より大きい数字を入力してください",
+  "restoreValue": "{value}に戻す",
+  "@restoreValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "元に戻す",
+  "resetPansConfirm": "追加した天板は削除されます。",
+  "pickPansHint": "焼く天板の数を選んでください",
+  "increase": "{label}を増やす",
+  "@increase": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "decrease": "{label}を減らす",
+  "@decrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultPresetName": "{date}の生地",
+  "@defaultPresetName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "more": "その他"
 }

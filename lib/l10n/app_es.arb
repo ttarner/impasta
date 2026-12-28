@@ -1,8 +1,6 @@
 {
   "@@locale": "es",
-
   "appTitle": "Impasta",
-
   "ingredients": "Ingredientes",
   "flour": "Harina",
   "water": "Agua",
@@ -13,11 +11,8 @@
   "yeastFullDry": "Levadura Seca",
   "salt": "Sal",
   "oil": "Aceite",
-  "doughBall": "Bollo",
-
   "rectangular": "Rectangular",
   "circular": "Redonda",
-
   "newPan": "Nueva bandeja",
   "widthCm": "Ancho (cm)",
   "heightCm": "Alto (cm)",
@@ -28,19 +23,17 @@
   "removePanConfirm": "¿Quitar la bandeja {description}?",
   "@removePanConfirm": {
     "placeholders": {
-      "description": { "type": "String" }
+      "description": {
+        "type": "String"
+      }
     }
   },
-
   "add": "Añadir",
   "cancel": "Cancelar",
   "save": "Guardar",
   "delete": "Eliminar",
   "edit": "Editar",
   "remove": "Quitar",
-
-  "longPressToRestore": "Mantén pulsado para restaurar",
-
   "savedPresets": "Presets guardados",
   "saved": "Guardados",
   "saveCurrentParams": "Guardar parámetros actuales",
@@ -52,25 +45,74 @@
   "deletePresetConfirm": "¿Eliminar \"{name}\"?",
   "@deletePresetConfirm": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "presetDeleted": "\"{name}\" eliminado",
   "@presetDeleted": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "noPresets": "No hay presets guardados",
-  "noPresetsHint": "Pulsa el icono guardar para guardar\nlos parámetros actuales",
-
+  "noPresetsHint": "Guarda los porcentajes de tu masa\npara la próxima vez",
   "takePhoto": "Tomar foto",
   "pickFromGallery": "Elegir de la galería",
-
   "dbError": "Error DB: {error}",
   "@dbError": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "pans": "Bandejas",
+  "dough": "Masa",
+  "thickness": "Grosor",
+  "thin": "Fina",
+  "medium": "Media",
+  "thick": "Gruesa",
+  "language": "Idioma",
+  "editPan": "Editar bandeja",
+  "invalidNumber": "Introduce un número mayor que 0",
+  "restoreValue": "Restaurar {value}",
+  "@restoreValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "Restaurar",
+  "resetPansConfirm": "Se eliminarán las bandejas que has añadido.",
+  "pickPansHint": "Elige cuántas bandejas preparar",
+  "increase": "Aumentar {label}",
+  "@increase": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "decrease": "Reducir {label}",
+  "@decrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultPresetName": "Masa del {date}",
+  "@defaultPresetName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "more": "Más"
 }

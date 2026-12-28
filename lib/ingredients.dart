@@ -21,107 +21,47 @@ class Ingredients {
   }
 }
 
-abstract class CounterValue {
-  void increment();
-  void decrement();
-  void restore();
-  @override
-  String toString();
+/// A number the user can step up and down, type in, or restore.
+class CounterValue {
+  CounterValue(this._value, this.step, {this.decimals = 0})
+      : defaultValue = _value;
+
+  num _value;
+  final num defaultValue;
+  final num step;
+  final int decimals;
+
+  num get number => _value;
+
+  bool get isDefault => _value == defaultValue;
+
+  /// Rounds to [decimals] so repeated steps never drift (2.4000000000000004).
+  void setNumber(num value) {
+    final rounded = num.parse(value.toStringAsFixed(decimals));
+    _value = rounded < 0 ? 0 : rounded;
+  }
+
+  void increment() => setNumber(_value + step);
+  void decrement() => setNumber(_value - step);
+  void restore() => _value = defaultValue;
 }
 
-class IntPercIngredient implements CounterValue {
-  int _value;
-  final int _defaultValue;
-  final int _changeValue;
+class IntPercIngredient extends CounterValue {
+  IntPercIngredient(int super.value, int super.step);
 
-  IntPercIngredient(int value, int changeValue)
-      : _value = value,
-        _defaultValue = value,
-        _changeValue = changeValue;
-
-  int value() {
-    return _value;
-  }
-
-  void setValue(int val) {
-    _value = val;
-  }
-
-  @override
-  void increment() {
-    _value += _changeValue;
-  }
-
-  @override
-  void decrement() {
-    if (_value > 0) {
-      if (_value <= _changeValue) {
-        _value = 0;
-      } else {
-        _value -= _changeValue;
-      }
-    }
-  }
-
-  @override
-  void restore() {
-    _value = _defaultValue;
-  }
-
-  @override
-  String toString() {
-    return _value.toString();
-  }
+  int value() => number.round();
 }
 
-class DoublePercIngredient implements CounterValue {
-  double _value;
-  final double _defaultValue;
-  final double _changeValue;
+class DoublePercIngredient extends CounterValue {
+  DoublePercIngredient(double super.value, double super.step)
+      : super(decimals: 2);
 
-  DoublePercIngredient(double value, double changeValue)
-      : _value = value,
-        _defaultValue = value,
-        _changeValue = changeValue;
-
-  double value() {
-    return _value;
-  }
-
-  void setValue(double val) {
-    _value = val;
-  }
-
-  @override
-  void increment() {
-    _value += _changeValue;
-  }
-
-  @override
-  void decrement() {
-    if (_value > 0) {
-      if (_value <= _changeValue) {
-        _value = 0;
-      } else {
-        _value -= _changeValue;
-      }
-    }
-  }
-
-  @override
-  void restore() {
-    _value = _defaultValue;
-  }
-
-  @override
-  String toString() {
-    return _value.toStringAsFixed(2);
-  }
+  double value() => number.toDouble();
 }
 
 class PercIngredients {
-  IntPercIngredient water = IntPercIngredient(75, 5);
-  DoublePercIngredient oil = DoublePercIngredient(6.00, 0.05);
-  DoublePercIngredient salt = DoublePercIngredient(2.40, 0.05);
-  DoublePercIngredient yeast = DoublePercIngredient(1.10, 0.05);
+  IntPercIngredient water = IntPercIngredient(75, 1);
+  DoublePercIngredient oil = DoublePercIngredient(6.00, 0.5);
+  DoublePercIngredient salt = DoublePercIngredient(2.40, 0.1);
+  DoublePercIngredient yeast = DoublePercIngredient(1.10, 0.1);
 }

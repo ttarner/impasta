@@ -1,116 +1,32 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'baking_pan.dart';
-import 'ingredients.dart';
 import 'consts.dart';
 import 'data/baking_pan_repository.dart';
 import 'data/preferences_repository.dart';
 import 'data/preset_repository.dart';
+import 'ingredients.dart';
 import 'models/preset.dart';
+import 'numbers.dart';
 import 'screens/preset_list_screen.dart';
+import 'widgets/pan_icon.dart';
+import 'widgets/preset_sheet.dart';
+import 'widgets/recipe_panel.dart';
+import 'widgets/sheets.dart';
+import 'widgets/stepper_control.dart';
 
-class HintScrollView extends StatefulWidget {
-  final Widget child;
-
-  const HintScrollView({super.key, required this.child});
-
-  @override
-  State<HintScrollView> createState() => _HintScrollViewState();
-}
-
-class _HintScrollViewState extends State<HintScrollView> {
-  final ScrollController _controller = ScrollController();
-  bool _hinted = false;
-  bool _showLeftFade = false;
-  bool _showRightFade = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller.addListener(_updateFade);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _updateFade();
-      _tryHint();
-    });
-  }
-
-  @override
-  void dispose() {
-    _controller.removeListener(_updateFade);
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _updateFade() {
-    if (!_controller.hasClients) return;
-    final pos = _controller.position;
-    final left = pos.pixels > 0;
-    final right = pos.pixels < pos.maxScrollExtent;
-    if (left != _showLeftFade || right != _showRightFade) {
-      setState(() {
-        _showLeftFade = left;
-        _showRightFade = right;
-      });
-    }
-  }
-
-  void _tryHint() {
-    if (_hinted) return;
-    if (!_controller.hasClients) return;
-    if (_controller.position.maxScrollExtent <= 0) return;
-    _hinted = true;
-
-    final target = _controller.position.maxScrollExtent.clamp(0.0, 40.0);
-    Future.delayed(const Duration(milliseconds: 400), () {
-      if (!mounted) return;
-      _controller.animateTo(
-        target,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      ).then((_) {
-        if (!mounted) return;
-        _controller.animateTo(
-          0,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeIn,
-        );
-      });
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    Widget child = SingleChildScrollView(
-      controller: _controller,
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      child: widget.child,
-    );
-
-    if (_showLeftFade || _showRightFade) {
-      child = ShaderMask(
-        shaderCallback: (bounds) {
-          return LinearGradient(
-            begin: Alignment.centerLeft,
-            end: Alignment.centerRight,
-            colors: [
-              if (_showLeftFade) Colors.transparent else Colors.white,
-              Colors.white,
-              Colors.white,
-              if (_showRightFade) Colors.transparent else Colors.white,
-            ],
-            stops: const [0.0, 0.05, 0.95, 1.0],
-          ).createShader(bounds);
-        },
-        blendMode: BlendMode.dstIn,
-        child: child,
-      );
-    }
-
-    return child;
-  }
-}
+const _languages = {
+  'it': 'Italiano',
+  'en': 'English',
+  'es': 'Español',
+  'fr': 'Français',
+  'de': 'Deutsch',
+  'pt': 'Português',
+  'ja': '日本語',
+  'tr': 'Türkçe',
+};
 
 class Home extends StatefulWidget {
   final PresetRepository presetRepository;
@@ -127,726 +43,565 @@ class Home extends StatefulWidget {
   });
 
   @override
-  HomeState createState() => HomeState();
+  State<Home> createState() => _HomeState();
 }
 
-Widget buildIngredient(String name, int amount, IconData icon) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-    child: Row(
-      children: [
-        Icon(icon, color: primaryColor, size: 22),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            name,
-            style: const TextStyle(fontSize: 16, color: secondaryTextColor),
-          ),
-        ),
-        Text(
-          '${amount.toString()} gr',
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: primaryTextColor,
-          ),
-        ),
-      ],
-    ),
-  );
-}
+class _HomeState extends State<Home> {
+  List<BakingPan> _pans = [];
+  final _perc = PercIngredients();
+  final _thickness = DoublePercIngredient(0.46, 0.01);
+  YeastType _yeastType = YeastType.fresh;
 
-class HomeState extends State<Home> {
-  List<BakingPan> bakingPans = [];
-
-  PercIngredients percIngredients = PercIngredients();
-  YeastType yeastType = YeastType.fresh;
-  DoublePercIngredient impastoRatio = DoublePercIngredient(0.46, 0.01);
-
-  Ingredients ingredients = Ingredients.zero();
+  AppLocalizations get _l10n => AppLocalizations.of(context)!;
+  String get _locale => Localizations.localeOf(context).languageCode;
 
   @override
   void initState() {
     super.initState();
-    _loadBakingPans();
+    _loadPans();
   }
 
-  Future<void> _loadBakingPans() async {
+  Future<void> _loadPans() async {
     final saved = await widget.bakingPanRepository.getAll();
+    if (!mounted) return;
     setState(() {
-      bakingPans = saved.isEmpty ? defaultBakingPans() : saved;
+      _pans = saved.isEmpty ? defaultBakingPans() : saved;
+      // Open on a real recipe rather than on a page of zeros.
+      _pans.first.counter.setNumber(1);
     });
   }
 
-  Future<void> _saveBakingPans() async {
-    await widget.bakingPanRepository.saveAll(bakingPans);
+  void _savePans() => widget.bakingPanRepository.saveAll(_pans);
+
+  Ingredients get _ingredients => _pans.fold(
+        Ingredients.zero(),
+        (sum, pan) =>
+            sum +
+            pan.calculateIngredients(_perc, _thickness.value(),
+                yeastType: _yeastType),
+      );
+
+  bool get _pansAreDefault {
+    final defaults = defaultBakingPans();
+    return _pans.length == defaults.length &&
+        [for (var i = 0; i < _pans.length; i++) _pans[i].sameSizeAs(defaults[i])]
+            .every((same) => same);
   }
 
-  void applyPreset(Preset preset) {
-    updateIngredients(() {
-      percIngredients.water.setValue(preset.waterPerc);
-      percIngredients.oil.setValue(preset.oilPerc);
-      percIngredients.salt.setValue(preset.saltPerc);
-      percIngredients.yeast.setValue(preset.yeastPerc);
-      yeastType = preset.yeastType == 'dry' ? YeastType.dry : YeastType.fresh;
-      impastoRatio.setValue(preset.impastoRatio);
+  // --- Actions ---------------------------------------------------------------
+
+  Future<void> _editPan(BakingPan? pan) async {
+    final result =
+        await showAppSheet<PanSheetResult>(context, PanSheet(pan: pan));
+    if (result == null || !mounted) return;
+    if (result.remove) {
+      final confirmed = await confirmDestructive(
+        context,
+        title: _l10n.removePan,
+        message: _l10n.removePanConfirm(pan!.getDescription()),
+        action: _l10n.remove,
+      );
+      if (!confirmed || !mounted) return;
+      setState(() => _pans.remove(pan));
+    } else {
+      final edited = result.pan!;
+      setState(() {
+        if (pan == null) {
+          // A pan you just added is one you want to use.
+          edited.counter.setNumber(1);
+          _pans.add(edited);
+        } else {
+          edited.counter.setNumber(pan.counter.number);
+          _pans[_pans.indexOf(pan)] = edited;
+        }
+      });
+    }
+    _savePans();
+  }
+
+  Future<void> _resetPans() async {
+    final confirmed = await confirmDestructive(
+      context,
+      title: _l10n.resetPans,
+      message: _l10n.resetPansConfirm,
+      action: _l10n.restore,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() {
+      _pans = defaultBakingPans();
+      _pans.first.counter.setNumber(1);
     });
+    _savePans();
   }
 
-  static const _supportedLocales = ['it', 'en', 'es', 'fr', 'de', 'pt', 'ja', 'tr'];
-
-  void _toggleLocale() {
-    final current = Localizations.localeOf(context).languageCode;
-    final currentIndex = _supportedLocales.indexOf(current);
-    final nextIndex = (currentIndex + 1) % _supportedLocales.length;
-    final next = Locale(_supportedLocales[nextIndex]);
-    widget.onLocaleChanged(next);
-    widget.preferencesRepository.setLocale(next.languageCode);
+  Future<void> _typeValue(CounterValue counter, String title, String unit,
+      {bool allowZero = true}) async {
+    final value = await showAppSheet<num>(
+      context,
+      NumberSheet(
+        title: title,
+        value: counter.number,
+        defaultValue: counter.defaultValue,
+        unit: unit,
+        allowZero: allowZero,
+      ),
+    );
+    if (value != null && mounted) setState(() => counter.setNumber(value));
   }
 
-  void _openPresets() async {
+  Preset _currentPreset() => Preset(
+        name: '',
+        createdAt: DateTime.now(),
+        waterPerc: _perc.water.value(),
+        oilPerc: _perc.oil.value(),
+        saltPerc: _perc.salt.value(),
+        yeastPerc: _perc.yeast.value(),
+        yeastType: _yeastType.name,
+        impastoRatio: _thickness.value(),
+        mediaPaths: const [],
+      );
+
+  Future<void> _savePreset() async {
+    final preset = await showPresetSheet(context, _currentPreset());
+    if (preset == null) return;
+    await widget.presetRepository.insert(preset);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(_l10n.presetSaved)));
+  }
+
+  Future<void> _openPresets() async {
     final preset = await Navigator.push<Preset>(
       context,
       MaterialPageRoute(
         builder: (_) => PresetListScreen(
           repository: widget.presetRepository,
-          currentWaterPerc: percIngredients.water.value(),
-          currentOilPerc: percIngredients.oil.value(),
-          currentSaltPerc: percIngredients.salt.value(),
-          currentYeastPerc: percIngredients.yeast.value(),
-          currentYeastType: yeastType == YeastType.dry ? 'dry' : 'fresh',
-          currentImpastoRatio: impastoRatio.value(),
+          current: _currentPreset(),
         ),
       ),
     );
-    if (preset != null) {
-      applyPreset(preset);
-    }
-  }
-
-  void updateIngredients(void Function() action) {
+    if (preset == null || !mounted) return;
     setState(() {
-      action();
-      ingredients = Ingredients.zero();
-      for (var bakingPan in bakingPans) {
-        ingredients += bakingPan.calculateIngredients(
-            percIngredients, impastoRatio.value(),
-            yeastType: yeastType);
-      }
+      _perc.water.setNumber(preset.waterPerc);
+      _perc.oil.setNumber(preset.oilPerc);
+      _perc.salt.setNumber(preset.saltPerc);
+      _perc.yeast.setNumber(preset.yeastPerc);
+      _yeastType = preset.yeastType == 'dry' ? YeastType.dry : YeastType.fresh;
+      _thickness.setNumber(preset.impastoRatio);
     });
   }
 
-  void _addBakingPan() {
-    final l10n = AppLocalizations.of(context)!;
-    final widthController = TextEditingController();
-    final heightController = TextEditingController();
-    PanShape selectedShape = PanShape.rectangular;
-
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: cardDark,
-          title: Text(l10n.newPan,
-              style: const TextStyle(color: primaryColor)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SegmentedButton<PanShape>(
-                segments: [
-                  ButtonSegment(
-                    value: PanShape.rectangular,
-                    icon: const Icon(Icons.rectangle_rounded),
-                    label: Text(l10n.rectangular),
-                  ),
-                  ButtonSegment(
-                    value: PanShape.circular,
-                    icon: const Icon(Icons.circle),
-                    label: Text(l10n.circular),
-                  ),
-                ],
-                selected: {selectedShape},
-                onSelectionChanged: (selection) {
-                  setDialogState(() {
-                    selectedShape = selection.first;
-                  });
-                },
-                style: ButtonStyle(
-                  foregroundColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return secondaryColor;
-                    }
-                    return secondaryTextColor;
-                  }),
-                  backgroundColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return primaryColor;
-                    }
-                    return Colors.transparent;
-                  }),
-                  side: WidgetStateProperty.all(
-                    const BorderSide(color: primaryColor),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (selectedShape == PanShape.rectangular) ...[
-                TextField(
-                  controller: widthController,
-                  keyboardType: TextInputType.number,
-                  style: const TextStyle(color: primaryTextColor),
-                  decoration: InputDecoration(
-                    labelText: l10n.widthCm,
-                    labelStyle: const TextStyle(color: secondaryTextColor),
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: secondaryTextColor),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: primaryColor),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: heightController,
-                  keyboardType: TextInputType.number,
-                  style: const TextStyle(color: primaryTextColor),
-                  decoration: InputDecoration(
-                    labelText: l10n.heightCm,
-                    labelStyle: const TextStyle(color: secondaryTextColor),
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: secondaryTextColor),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: primaryColor),
-                    ),
-                  ),
-                ),
-              ] else
-                TextField(
-                  controller: widthController,
-                  keyboardType: TextInputType.number,
-                  style: const TextStyle(color: primaryTextColor),
-                  decoration: InputDecoration(
-                    labelText: l10n.diameterCm,
-                    labelStyle: const TextStyle(color: secondaryTextColor),
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: secondaryTextColor),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: primaryColor),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l10n.cancel,
-                  style: const TextStyle(color: secondaryTextColor)),
-            ),
-            TextButton(
-              onPressed: () {
-                final dim1 = double.tryParse(widthController.text);
-                final dim2 = double.tryParse(heightController.text);
-                if (dim1 == null || dim1 <= 0) return;
-                if (selectedShape == PanShape.rectangular &&
-                    (dim2 == null || dim2 <= 0)) return;
-
-                Navigator.pop(context);
-                updateIngredients(() {
-                  bakingPans.add(BakingPan(
-                    shape: selectedShape,
-                    dim1: dim1,
-                    dim2: dim2 ?? 0,
-                  ));
-                });
-                _saveBakingPans();
-              },
-              child: Text(l10n.add,
-                  style: const TextStyle(color: primaryColor)),
-            ),
-          ],
-        ),
-      ),
-    );
+  void _setLanguage(String code) {
+    widget.onLocaleChanged(Locale(code));
+    widget.preferencesRepository.setLocale(code);
   }
 
-  void _removeBakingPan(int index) async {
-    final l10n = AppLocalizations.of(context)!;
-    final pan = bakingPans[index];
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: cardDark,
-        title: Text(l10n.removePan,
-            style: const TextStyle(color: primaryColor)),
-        content: Text(
-          l10n.removePanConfirm(pan.getDescription()),
-          style: const TextStyle(color: primaryTextColor),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel,
-                style: const TextStyle(color: secondaryTextColor)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.remove,
-                style: const TextStyle(color: Colors.redAccent)),
-          ),
-        ],
-      ),
+  // --- Layout ----------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final wide = MediaQuery.sizeOf(context).width >= 600;
+    final panel = RecipePanel(
+      ingredients: _ingredients,
+      yeastType: _yeastType,
+      hasPans: _pans.any((pan) => pan.counter.value() > 0),
+      docked: !wide,
     );
-
-    if (confirmed == true) {
-      updateIngredients(() {
-        bakingPans.removeAt(index);
-      });
-      _saveBakingPans();
-    }
-  }
-
-  Widget _buildStepper(CounterValue counter) {
-    return Container(
-      decoration: BoxDecoration(
-        color: mutedOrange,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  updateIngredients(() => counter.decrement());
-                },
-                child: const Center(
-                  child: Icon(Icons.remove, color: primaryColor, size: 22),
-                ),
-              ),
-            ),
-          ),
-          SizedBox(
-            width: 48,
-            height: 48,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  updateIngredients(() => counter.increment());
-                },
-                child: const Center(
-                  child: Icon(Icons.add, color: primaryColor, size: 22),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget buildValueChangerWidget(
-    CounterValue counter,
-    String label,
-    String value,
-    Axis direction,
-  ) {
-    return Flex(
-      direction: direction,
-      mainAxisAlignment: MainAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
+    final controls = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (label.isNotEmpty)
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 16,
-              color: secondaryTextColor,
-            ),
-          ),
-        Tooltip(
-          message: AppLocalizations.of(context)!.longPressToRestore,
-          child: GestureDetector(
-            onLongPress: () {
-              HapticFeedback.mediumImpact();
-              updateIngredients(() => counter.restore());
-            },
-            child: Text(
-              value,
-              style: const TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: primaryColor,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10, height: 6),
-        _buildStepper(counter),
+        ..._buildPans(),
+        const SizedBox(height: 28),
+        ..._buildDough(),
       ],
     );
-  }
 
-  Widget buildBakingPanWidget(BakingPan bakingPan, int index) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: GestureDetector(
-        onLongPress: () => _removeBakingPan(index),
-        child: Column(
-          children: [
-            Icon(
-              bakingPan.getIconData(),
-              color: primaryColor,
-              size: 44,
-            ),
-            Text(
-              bakingPan.getDescription(),
-              style: const TextStyle(
-                fontSize: 15,
-                color: secondaryTextColor,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${bakingPan.getDough(impastoRatio.value())} gr',
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: primaryTextColor,
-              ),
-            ),
-            const SizedBox(height: 4),
-            buildValueChangerWidget(
-              bakingPan.counter,
-              '',
-              "x ${bakingPan.counter.toString()}",
-              Axis.vertical,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget buildImpastoRatioWidget() {
-    return buildValueChangerWidget(
-      impastoRatio,
-      '',
-      "÷ ${AppLocalizations.of(context)!.doughBall} ${impastoRatio.toString()}",
-      Axis.horizontal,
-    );
-  }
-
-  void _resetBakingPans() {
-    updateIngredients(() {
-      bakingPans = defaultBakingPans();
-    });
-    _saveBakingPans();
-  }
-
-  List<Widget> buildBakingPansWidgets() {
-    List<Widget> widgets = <Widget>[];
-    for (var i = 0; i < bakingPans.length; i++) {
-      widgets.add(buildBakingPanWidget(bakingPans[i], i));
-    }
-    widgets.add(
-      Column(
-        children: [
-          IconButton(
-            icon: const Icon(Icons.add_circle_outline,
-                color: secondaryTextColor, size: 36),
-            tooltip: AppLocalizations.of(context)!.addPan,
-            onPressed: _addBakingPan,
-          ),
-          IconButton(
-            icon: const Icon(Icons.restart_alt,
-                color: secondaryTextColor, size: 28),
-            tooltip: AppLocalizations.of(context)!.resetPans,
-            onPressed: _resetBakingPans,
-          ),
-        ],
-      ),
-    );
-    return widgets;
-  }
-
-  Widget _buildPercColumn({
-    required String label,
-    required CounterValue counter,
-    required String valueText,
-    Widget? subLabel,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Column(
-        children: [
-          SizedBox(
-            height: 46,
+    return Scaffold(
+      // The page scrolls behind the panel's curved edge.
+      extendBody: true,
+      bottomNavigationBar: wide ? null : panel,
+      body: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  label,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: secondaryTextColor,
-                  ),
+                _buildHeader(),
+                Expanded(
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: SingleChildScrollView(
+                                padding:
+                                    const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                                child: controls,
+                              ),
+                            ),
+                            SizedBox(
+                              width: math.min(360,
+                                  MediaQuery.sizeOf(context).width * 0.42),
+                              child: SingleChildScrollView(
+                                padding:
+                                    const EdgeInsets.fromLTRB(12, 8, 20, 20),
+                                child: panel,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Builder(
+                          builder: (context) => SingleChildScrollView(
+                            padding: EdgeInsets.fromLTRB(20, 8, 14,
+                                16 + MediaQuery.paddingOf(context).bottom),
+                            child: controls,
+                          ),
+                        ),
                 ),
-                if (subLabel != null) subLabel,
               ],
             ),
           ),
-          Tooltip(
-            message: AppLocalizations.of(context)!.longPressToRestore,
-            child: GestureDetector(
-              onLongPress: () {
-                HapticFeedback.mediumImpact();
-                updateIngredients(() => counter.restore());
-              },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 6, 8, 6),
+      child: Row(
+        children: [
+          const ExcludeSemantics(
+            child: Image(
+              image: AssetImage('assets/images/pizza.png'),
+              height: 34,
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
               child: Text(
-                valueText,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
+                appName,
+                style: TextStyle(
                   color: primaryColor,
+                  fontSize: 42,
+                  height: 1.2,
+                  fontFamily: brandFontFamily,
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 6),
-          _buildStepper(counter),
+          PopupMenuButton<String>(
+            tooltip: _l10n.language,
+            initialValue: _locale,
+            onSelected: _setLanguage,
+            itemBuilder: (_) => [
+              for (final MapEntry(:key, :value) in _languages.entries)
+                PopupMenuItem(
+                  value: key,
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      fontSize: 17,
+                      color: key == _locale ? primaryColor : primaryTextColor,
+                    ),
+                  ),
+                ),
+            ],
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(
+                child: Text(
+                  _locale.toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.bookmarks_outlined, size: 25),
+            constraints: const BoxConstraints.tightFor(width: 48, height: 48),
+            tooltip: _l10n.savedPresets,
+            onPressed: _openPresets,
+          ),
         ],
       ),
     );
   }
 
-  List<Widget> buildPercIngredientsWidget() {
-    final l10n = AppLocalizations.of(context)!;
-    final isFresh = yeastType == YeastType.fresh;
-    return [
-      _buildPercColumn(
-        label: l10n.water,
-        counter: percIngredients.water,
-        valueText: '${percIngredients.water.toString()} %',
-      ),
-      _buildPercColumn(
-        label: l10n.yeast,
-        counter: percIngredients.yeast,
-        valueText: '${percIngredients.yeast.toString()} %',
-        subLabel: GestureDetector(
-          onTap: () {
-            HapticFeedback.lightImpact();
-            updateIngredients(() {
-              yeastType = isFresh ? YeastType.dry : YeastType.fresh;
-            });
-          },
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                isFresh ? l10n.yeastFresh : l10n.yeastDry,
+  Widget _buildSectionTitle(String title, {Widget? action}) {
+    return SizedBox(
+      height: 48,
+      child: Row(
+        children: [
+          Expanded(
+            child: Semantics(
+              header: true,
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 14,
-                  color: primaryColor,
+                  fontFamily: brandFontFamily,
+                  fontSize: 30,
+                  height: 1.2,
+                  color: primaryTextColor,
                 ),
               ),
-              const SizedBox(width: 2),
-              const Icon(Icons.swap_horiz, color: primaryColor, size: 16),
-            ],
+            ),
           ),
+          if (action != null) action,
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _buildPans() {
+    final largest = _pans.fold<double>(
+        1, (side, pan) => math.max(side, math.max(pan.dim1, pan.dim2)));
+    return [
+      _buildSectionTitle(
+        _l10n.pans,
+        action: _pansAreDefault
+            ? null
+            : IconButton(
+                tooltip: _l10n.resetPans,
+                onPressed: _resetPans,
+                icon: const Icon(Icons.restart_alt, color: secondaryTextColor),
+              ),
+      ),
+      for (final pan in _pans) ...[
+        _buildPanRow(pan, largest),
+        const Divider(),
+      ],
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(
+              padding: const EdgeInsets.fromLTRB(12, 0, 16, 0)),
+          onPressed: () => _editPan(null),
+          icon: const Icon(Icons.add, size: 22),
+          label: Text(_l10n.addPan),
         ),
-      ),
-      _buildPercColumn(
-        label: l10n.salt,
-        counter: percIngredients.salt,
-        valueText: '${percIngredients.salt.toString()} %',
-      ),
-      _buildPercColumn(
-        label: l10n.oil,
-        counter: percIngredients.oil,
-        valueText: '${percIngredients.oil.toString()} %',
       ),
     ];
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-        appBar: AppBar(
-          toolbarHeight: 70,
-          title: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image(
-                image: AssetImage('assets/images/pizza.png'),
-                fit: BoxFit.cover,
-                height: 40.0,
-              ),
-              SizedBox(width: 20),
-              Text(
-                'Impasta',
-                style: TextStyle(
-                    color: primaryColor,
-                    fontSize: 50.0,
-                    fontFamily: primaryFontFamily),
-              ),
-            ],
-          ),
-          backgroundColor: secondaryColor,
-          scrolledUnderElevation: 0,
-          leading: GestureDetector(
-            onTap: _toggleLocale,
-            child: Center(
-              child: Text(
-                Localizations.localeOf(context).languageCode.toUpperCase(),
-                style: const TextStyle(
-                  color: primaryColor,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.bookmark_outline, color: primaryColor, size: 28),
-              tooltip: AppLocalizations.of(context)!.savedPresets,
-              onPressed: _openPresets,
-            ),
-          ],
-        ),
-        body: Container(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              Card(
-                color: cardColor,
-                surfaceTintColor: cardSurfaceTintColor,
-                shadowColor: cardShadowColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Column(
+  Widget _buildPanRow(BakingPan pan, double largest) {
+    final count = pan.counter.value();
+    final grams = formatNumber(pan.getDough(_thickness.value()), _locale);
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            hint: _l10n.editPan,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _editPan(pan),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      child: buildImpastoRatioWidget(),
-                    ),
-                    LayoutBuilder(
-                      builder: (context, constraints) => Container(
-                        padding: const EdgeInsets.all(14),
-                        child: HintScrollView(
-                          child: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minWidth: constraints.maxWidth - 20,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                              children: buildBakingPansWidgets(),
-                            ),
+                    PanIcon(pan: pan, largestSide: largest),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: _RowLabel(
+                        title: pan.getDescription(),
+                        subtitle: Text.rich(TextSpan(children: [
+                          TextSpan(text: '$grams g  '),
+                          const WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(Icons.edit_outlined,
+                                size: 15, color: secondaryTextColor),
                           ),
-                        ),
+                        ])),
                       ),
                     ),
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.all(5.0),
-              ),
-              LayoutBuilder(
-                builder: (context, constraints) => Card(
-                  color: cardColor,
-                  surfaceTintColor: cardSurfaceTintColor,
-                  shadowColor: cardShadowColor,
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    child: HintScrollView(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minWidth: constraints.maxWidth - 20,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: buildPercIngredientsWidget(),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Expanded(
-                child: Card(
-                    color: cardColor,
-                    surfaceTintColor: cardSurfaceTintColor,
-                    shadowColor: cardShadowColor,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: RepaintBoundary(
-                      child: ListView(
-                        physics: const ClampingScrollPhysics(),
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                            child: Text(
-                              AppLocalizations.of(context)!.ingredients,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: secondaryTextColor,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                          buildIngredient(
-                            AppLocalizations.of(context)!.flour,
-                            ingredients.farina,
-                            Icons.whatshot,
-                          ),
-                          buildIngredient(
-                            AppLocalizations.of(context)!.water,
-                            ingredients.acqua,
-                            Icons.water_drop,
-                          ),
-                          buildIngredient(
-                            yeastType == YeastType.fresh
-                                ? AppLocalizations.of(context)!.yeastFullFresh
-                                : AppLocalizations.of(context)!.yeastFullDry,
-                            ingredients.lievito,
-                            Icons.trending_up,
-                          ),
-                          buildIngredient(
-                            AppLocalizations.of(context)!.salt,
-                            ingredients.sale,
-                            Icons.grain,
-                          ),
-                          buildIngredient(
-                            AppLocalizations.of(context)!.oil,
-                            ingredients.olio,
-                            Icons.oil_barrel,
-                          )
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
-        backgroundColor: secondaryColor,
+        StepperControl(
+          label: pan.getDescription(),
+          value: '$count',
+          valueWidth: 30,
+          onDecrement:
+              count == 0 ? null : () => setState(pan.counter.decrement),
+          onIncrement: () => setState(pan.counter.increment),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _buildDough() {
+    final ratio = _thickness.value();
+    final thicknessName = ratio < 0.4
+        ? _l10n.thin
+        : ratio <= 0.55
+            ? _l10n.medium
+            : _l10n.thick;
+    return [
+      _buildSectionTitle(
+        _l10n.dough,
+        action: TextButton.icon(
+          onPressed: _savePreset,
+          icon: const Icon(Icons.bookmark_add_outlined, size: 22),
+          label: Text(_l10n.save),
+        ),
+      ),
+      _buildValueRow(
+        label: _l10n.thickness,
+        subtitle: Text('$thicknessName, g/cm²'),
+        counter: _thickness,
+        unit: 'g/cm²',
+        display: formatNumber(ratio, _locale),
+        min: 0.01,
+      ),
+      const Divider(),
+      _buildPercRow(_l10n.water, _perc.water),
+      const Divider(),
+      _buildPercRow(_l10n.yeast, _perc.yeast, subtitle: _buildYeastToggle()),
+      const Divider(),
+      _buildPercRow(_l10n.salt, _perc.salt),
+      const Divider(),
+      _buildPercRow(_l10n.oil, _perc.oil),
+    ];
+  }
+
+  Widget _buildPercRow(String label, CounterValue counter,
+          {Widget? subtitle}) =>
+      _buildValueRow(
+        label: label,
+        subtitle: subtitle,
+        counter: counter,
+        unit: '%',
+        display: '${formatNumber(counter.number, _locale)}%',
+      );
+
+  Widget _buildValueRow({
+    required String label,
+    required CounterValue counter,
+    required String unit,
+    required String display,
+    Widget? subtitle,
+    num min = 0,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      constraints: const BoxConstraints(minHeight: 66),
+      child: Row(
+        children: [
+          Expanded(child: _RowLabel(title: label, subtitle: subtitle)),
+          StepperControl(
+            label: label,
+            value: display,
+            onDecrement: counter.number <= min
+                ? null
+                : () => setState(counter.decrement),
+            onIncrement: () => setState(counter.increment),
+            onValueTap: () =>
+                _typeValue(counter, label, unit, allowZero: min == 0),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildYeastToggle() {
+    Widget option(YeastType type, String name) {
+      final selected = _yeastType == type;
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? primaryTextColor : Colors.transparent,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          name,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: selected ? secondaryColor : secondaryTextColor,
+          ),
+        ),
+      );
+    }
+
+    final fresh = _yeastType == YeastType.fresh;
+    return Semantics(
+      button: true,
+      label: fresh ? _l10n.yeastFullFresh : _l10n.yeastFullDry,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          HapticFeedback.lightImpact();
+          setState(() => _yeastType = fresh ? YeastType.dry : YeastType.fresh);
+        },
+        child: Padding(
+          padding: const EdgeInsets.only(top: 3, bottom: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: surfaceColor,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(children: [
+                option(YeastType.fresh, _l10n.yeastFresh),
+                option(YeastType.dry, _l10n.yeastDry),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RowLabel extends StatelessWidget {
+  final String title;
+  final Widget? subtitle;
+
+  const _RowLabel({required this.title, this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            title,
+            maxLines: 1,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w600,
+              color: primaryTextColor,
+            ),
+          ),
+        ),
+        if (subtitle != null)
+          DefaultTextStyle.merge(
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: secondaryTextColor,
+            ),
+            child: subtitle!,
+          ),
+      ],
     );
   }
 }
