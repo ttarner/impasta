@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'consts.dart';
 import 'data/database.dart';
 import 'data/baking_pan_repository.dart';
@@ -9,11 +8,11 @@ import 'data/preferences_repository.dart';
 import 'data/preset_repository.dart';
 import 'data/photo_storage.dart';
 import 'home.dart';
+import 'theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   debugPrint('[Impasta] main() start');
-  GoogleFonts.config.allowRuntimeFetching = false;
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);
@@ -96,25 +95,7 @@ class _ImpastaState extends State<Impasta> {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           locale: locale,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: secondaryColor,
-              brightness: Brightness.dark,
-            ),
-            scaffoldBackgroundColor: secondaryColor,
-            textTheme: TextTheme(
-              displayLarge: const TextStyle(
-                fontSize: 72,
-                fontWeight: FontWeight.bold,
-              ),
-              titleLarge: GoogleFonts.oswald(
-                fontSize: 30,
-              ),
-              bodyMedium: GoogleFonts.robotoSerif(),
-              displaySmall: GoogleFonts.robotoSerif(),
-            ),
-          ),
+          theme: buildAppTheme(),
           home: snapshot.hasData
               ? Home(
                   presetRepository: snapshot.data!.presetRepo,

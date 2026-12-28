@@ -1,30 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../consts.dart';
 import '../data/photo_storage.dart';
 import '../data/preset_repository.dart';
 import '../models/preset.dart';
+import '../numbers.dart';
+import '../widgets/preset_sheet.dart';
+import '../widgets/sheets.dart';
 
+/// Saved doughs. Tapping one pops it back to the home page, which applies it.
 class PresetListScreen extends StatefulWidget {
   final PresetRepository repository;
-  final int currentWaterPerc;
-  final double currentOilPerc;
-  final double currentSaltPerc;
-  final double currentYeastPerc;
-  final String currentYeastType;
-  final double currentImpastoRatio;
+
+  /// The percentages now on the home page, ready to be saved.
+  final Preset current;
 
   const PresetListScreen({
     super.key,
     required this.repository,
-    required this.currentWaterPerc,
-    required this.currentOilPerc,
-    required this.currentSaltPerc,
-    required this.currentYeastPerc,
-    this.currentYeastType = 'fresh',
-    required this.currentImpastoRatio,
+    required this.current,
   });
 
   @override
@@ -32,483 +27,95 @@ class PresetListScreen extends StatefulWidget {
 }
 
 class _PresetListScreenState extends State<PresetListScreen> {
-  List<Preset> _presets = [];
-  bool _loading = true;
-  final ImagePicker _picker = ImagePicker();
+  List<Preset>? _presets;
+
+  AppLocalizations get _l10n => AppLocalizations.of(context)!;
+  String get _locale => Localizations.localeOf(context).languageCode;
 
   @override
   void initState() {
     super.initState();
-    _loadPresets();
+    _load();
   }
 
-  Future<void> _loadPresets() async {
+  Future<void> _load() async {
     final presets = await widget.repository.getAll();
-    setState(() {
-      _presets = presets;
-      _loading = false;
-    });
+    if (mounted) setState(() => _presets = presets);
   }
 
-  String _defaultName() {
-    return 'Impasto del ${DateFormat('dd/MM').format(DateTime.now())}';
+  void _notify(String message) => ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _saveCurrent() async {
+    final preset = await showPresetSheet(context, widget.current);
+    if (preset == null) return;
+    await widget.repository.insert(preset);
+    await _load();
+    if (mounted) _notify(_l10n.presetSaved);
   }
 
-  Future<void> _pickPhoto(List<String> photos, StateSetter setDialogState) async {
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      backgroundColor: cardDark,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt, color: primaryColor),
-              title: Text(AppLocalizations.of(context)!.takePhoto,
-                  style: const TextStyle(color: primaryTextColor)),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library, color: primaryColor),
-              title: Text(AppLocalizations.of(context)!.pickFromGallery,
-                  style: const TextStyle(color: primaryTextColor)),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-          ],
-        ),
-      ),
+  Future<void> _edit(Preset preset) async {
+    final updated = await showPresetSheet(context, preset);
+    if (updated == null) return;
+    await widget.repository.update(updated);
+    await _load();
+  }
+
+  Future<void> _delete(Preset preset) async {
+    final confirmed = await confirmDestructive(
+      context,
+      title: _l10n.deletePreset,
+      message: _l10n.deletePresetConfirm(preset.name),
+      action: _l10n.delete,
     );
-
-    if (source == null) return;
-
-    final picked = await _picker.pickImage(
-      source: source,
-      maxWidth: 1200,
-      maxHeight: 1200,
-      imageQuality: 85,
-    );
-    if (picked != null) {
-      final saved = await savePhoto(picked);
-      setDialogState(() {
-        photos.add(saved);
-      });
-    }
+    if (!confirmed) return;
+    await deletePhotos(preset.mediaPaths);
+    await widget.repository.delete(preset.id!);
+    await _load();
+    if (mounted) _notify(_l10n.presetDeleted(preset.name));
   }
 
-  Widget _buildPhotoRow(
-      List<String> photos, StateSetter setDialogState, bool editable) {
-    if (photos.isEmpty && !editable) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 70,
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              ...photos.asMap().entries.map((entry) {
-                final index = entry.key;
-                final path = entry.value;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image(
-                          image: loadPhotoProvider(path),
-                          width: 60,
-                          height: 60,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 60,
-                            height: 60,
-                            color: secondaryColor,
-                            child: const Icon(Icons.broken_image,
-                                color: secondaryTextColor, size: 24),
-                          ),
-                        ),
-                      ),
-                      if (editable)
-                        Positioned(
-                          top: -4,
-                          right: -4,
-                          child: GestureDetector(
-                            onTap: () {
-                              setDialogState(() {
-                                photos.removeAt(index);
-                              });
-                            },
-                            child: Container(
-                              decoration: const BoxDecoration(
-                                color: Colors.redAccent,
-                                shape: BoxShape.circle,
-                              ),
-                              padding: const EdgeInsets.all(2),
-                              child: const Icon(Icons.close,
-                                  size: 14, color: Colors.white),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                );
-              }),
-              if (editable)
-                GestureDetector(
-                  onTap: () => _pickPhoto(photos, setDialogState),
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      border: Border.all(color: secondaryTextColor),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.add_a_photo,
-                        color: secondaryTextColor, size: 24),
-                  ),
-                ),
-            ]),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _showSaveDialog() async {
-    final nameController = TextEditingController(text: _defaultName());
-    final notesController = TextEditingController();
-    final photos = <String>[];
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: cardDark,
-          title:
-              Text(AppLocalizations.of(context)!.save, style: const TextStyle(color: primaryColor)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameController,
-                  style: const TextStyle(color: primaryTextColor),
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.presetName,
-                    labelStyle: const TextStyle(color: secondaryTextColor),
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: secondaryTextColor),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: primaryColor),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: notesController,
-                  style: const TextStyle(color: primaryTextColor),
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.presetNotes,
-                    labelStyle: const TextStyle(color: secondaryTextColor),
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: secondaryTextColor),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: primaryColor),
-                    ),
-                  ),
-                ),
-                _buildPhotoRow(photos, setDialogState, true),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(AppLocalizations.of(context)!.cancel,
-                  style: const TextStyle(color: secondaryTextColor)),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(AppLocalizations.of(context)!.save, style: const TextStyle(color: primaryColor)),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (confirmed == true) {
-      final preset = Preset(
-        name: nameController.text.trim().isEmpty
-            ? _defaultName()
-            : nameController.text.trim(),
-        createdAt: DateTime.now(),
-        notes: notesController.text.trim().isEmpty
-            ? null
-            : notesController.text.trim(),
-        waterPerc: widget.currentWaterPerc,
-        oilPerc: widget.currentOilPerc,
-        saltPerc: widget.currentSaltPerc,
-        yeastPerc: widget.currentYeastPerc,
-        yeastType: widget.currentYeastType,
-        impastoRatio: widget.currentImpastoRatio,
-        mediaPaths: photos,
-      );
-      await widget.repository.insert(preset);
-      await _loadPresets();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)!.presetSaved, style: const TextStyle(color: primaryTextColor)),
-            backgroundColor: cardDark,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-        );
-      }
-    } else {
-      // User cancelled — clean up any saved photos
-      await deletePhotos(photos);
-    }
-  }
-
-  Future<void> _showEditDialog(Preset preset) async {
-    final nameController = TextEditingController(text: preset.name);
-    final notesController = TextEditingController(text: preset.notes ?? '');
-    final photos = List<String>.from(preset.mediaPaths);
-    final removedPhotos = <String>[];
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: cardDark,
-          title: Text(AppLocalizations.of(context)!.editPreset,
-              style: const TextStyle(color: primaryColor)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameController,
-                  style: const TextStyle(color: primaryTextColor),
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.presetName,
-                    labelStyle: const TextStyle(color: secondaryTextColor),
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: secondaryTextColor),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: primaryColor),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: notesController,
-                  style: const TextStyle(color: primaryTextColor),
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.presetNotes,
-                    labelStyle: const TextStyle(color: secondaryTextColor),
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: secondaryTextColor),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: primaryColor),
-                    ),
-                  ),
-                ),
-                _buildPhotoRow(photos, (fn) {
-                  setDialogState(() {
-                    final before = List<String>.from(photos);
-                    fn();
-                    for (final p in before) {
-                      if (!photos.contains(p)) removedPhotos.add(p);
-                    }
-                  });
-                }, true),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(AppLocalizations.of(context)!.cancel,
-                  style: const TextStyle(color: secondaryTextColor)),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(AppLocalizations.of(context)!.save, style: const TextStyle(color: primaryColor)),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (confirmed == true) {
-      await deletePhotos(removedPhotos);
-      final updated = preset.copyWith(
-        name: nameController.text.trim().isEmpty
-            ? preset.name
-            : nameController.text.trim(),
-        notes: notesController.text.trim().isEmpty
-            ? null
-            : notesController.text.trim(),
-        mediaPaths: photos,
-      );
-      await widget.repository.update(updated);
-      await _loadPresets();
-    }
-  }
-
-  Future<void> _confirmDelete(Preset preset) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: cardDark,
-        title:
-            Text(AppLocalizations.of(context)!.deletePreset, style: const TextStyle(color: primaryColor)),
-        content: Text(
-          AppLocalizations.of(context)!.deletePresetConfirm(preset.name),
-          style: const TextStyle(color: primaryTextColor),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(AppLocalizations.of(context)!.cancel,
-                style: const TextStyle(color: secondaryTextColor)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(AppLocalizations.of(context)!.delete,
-                style: const TextStyle(color: Colors.redAccent)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      await deletePhotos(preset.mediaPaths);
-      await widget.repository.delete(preset.id!);
-      await _loadPresets();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)!.presetDeleted(preset.name), style: const TextStyle(color: primaryTextColor)),
-            backgroundColor: cardDark,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-        );
-      }
-    }
-  }
-
-  void _loadPreset(Preset preset) {
-    Navigator.pop(context, preset);
-  }
-
-  void _showPhotoViewer(List<String> photos, int initialIndex) {
+  void _showPhotos(List<String> photos, int index) {
     showDialog(
       context: context,
-      builder: (context) => Dialog(
+      builder: (context) => Dialog.fullscreen(
         backgroundColor: Colors.black,
-        insetPadding: const EdgeInsets.all(16),
         child: Stack(
           children: [
             PageView.builder(
-              controller: PageController(initialPage: initialIndex),
+              controller: PageController(initialPage: index),
               itemCount: photos.length,
-              itemBuilder: (context, index) => InteractiveViewer(
+              itemBuilder: (_, i) => InteractiveViewer(
                 child: Center(
                   child: Image(
-                    image: loadPhotoProvider(photos[index]),
+                    image: loadPhotoProvider(photos[i]),
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => const Icon(
-                        Icons.broken_image,
+                        Icons.broken_image_outlined,
                         color: secondaryTextColor,
                         size: 48),
                   ),
                 ),
               ),
             ),
-            Positioned(
-              top: 8,
-              right: 8,
-              child: GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.black54,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
+            SafeArea(
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: const Icon(Icons.close,
-                      color: Colors.white, size: 20),
+                  child: IconButton.filled(
+                    style: IconButton.styleFrom(
+                      backgroundColor: surfaceColor,
+                      foregroundColor: primaryTextColor,
+                    ),
+                    tooltip:
+                        MaterialLocalizations.of(context).closeButtonTooltip,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close),
+                  ),
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPresetPhotos(List<String> photos) {
-    if (photos.isEmpty) return const SizedBox.shrink();
-    final visibleCount = photos.length > 4 ? 4 : photos.length;
-    final extra = photos.length - visibleCount;
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: SizedBox(
-        height: 40,
-        child: Row(
-          children: [
-            ...photos.take(visibleCount).toList().asMap().entries.map((entry) {
-              return Padding(
-                padding: const EdgeInsets.only(right: 4),
-                child: GestureDetector(
-                  onTap: () => _showPhotoViewer(photos, entry.key),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: Image(
-                      image: loadPhotoProvider(entry.value),
-                      width: 40,
-                      height: 40,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(
-                        width: 40,
-                        height: 40,
-                        color: secondaryColor,
-                        child: const Icon(Icons.broken_image,
-                            color: secondaryTextColor, size: 16),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            }),
-            if (extra > 0)
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: secondaryColor,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Center(
-                  child: Text(
-                    '+$extra',
-                    style: const TextStyle(
-                        color: secondaryTextColor, fontSize: 12),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -517,125 +124,187 @@ class _PresetListScreenState extends State<PresetListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final presets = _presets;
     return Scaffold(
-      backgroundColor: secondaryColor,
       appBar: AppBar(
-        toolbarHeight: 70,
-        title: Text(
-          AppLocalizations.of(context)!.saved,
-          style: const TextStyle(color: primaryColor, fontSize: 24),
-        ),
         backgroundColor: secondaryColor,
-        iconTheme: const IconThemeData(color: primaryColor),
         scrolledUnderElevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.save_outlined, color: primaryColor, size: 28),
-            tooltip: AppLocalizations.of(context)!.saveCurrentParams,
-            onPressed: _showSaveDialog,
+        toolbarHeight: 60,
+        centerTitle: false,
+        titleSpacing: 4,
+        title: Text(
+          _l10n.savedPresets,
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
+            color: primaryTextColor,
           ),
-        ],
+        ),
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator(color: primaryColor))
-          : _presets.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _saveCurrent,
+                icon: const Icon(Icons.bookmark_add_outlined),
+                label: Text(_l10n.saveCurrentParams),
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: presets == null
+          ? const Center(child: CircularProgressIndicator())
+          : presets.isEmpty
+              ? _buildEmpty()
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: ListView.separated(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      itemCount: presets.length,
+                      separatorBuilder: (_, __) =>
+                          const Divider(indent: 20, endIndent: 20),
+                      itemBuilder: (_, i) => _buildPreset(presets[i]),
+                    ),
+                  ),
+                ),
+    );
+  }
+
+  Widget _buildEmpty() {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            const Image(
+                image: AssetImage('assets/images/pizza.png'), height: 72),
+            const SizedBox(height: 20),
+            Text(
+              _l10n.noPresets,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _l10n.noPresetsHint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 17, color: secondaryTextColor),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPreset(Preset preset) {
+    const quiet = TextStyle(fontSize: 15, color: secondaryTextColor);
+    String perc(num value) => '${formatNumber(value, _locale)}%';
+    final yeast =
+        preset.yeastType == 'dry' ? _l10n.yeastFullDry : _l10n.yeastFullFresh;
+    final values = [
+      (_l10n.water, perc(preset.waterPerc)),
+      (yeast, perc(preset.yeastPerc)),
+      (_l10n.salt, perc(preset.saltPerc)),
+      (_l10n.oil, perc(preset.oilPerc)),
+      (_l10n.thickness, formatNumber(preset.impastoRatio, _locale)),
+    ];
+
+    return InkWell(
+      onTap: () => Navigator.pop(context, preset),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 8, 16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 4),
+                  Text(
+                    preset.name,
+                    style: const TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    DateFormat.yMMMd(_locale).add_Hm().format(preset.createdAt),
+                    style: quiet,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 14,
+                    runSpacing: 2,
                     children: [
-                      const Icon(Icons.bookmark_border,
-                          color: secondaryTextColor, size: 48),
-                      const SizedBox(height: 12),
-                      Text(
-                        AppLocalizations.of(context)!.noPresets,
-                        style:
-                            const TextStyle(color: secondaryTextColor, fontSize: 16),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        AppLocalizations.of(context)!.noPresetsHint,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: lightGrey, fontSize: 14),
-                      ),
+                      for (final (name, value) in values)
+                        Text.rich(
+                          TextSpan(text: '$name ', children: [
+                            TextSpan(
+                              text: value,
+                              style: const TextStyle(
+                                color: primaryTextColor,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ]),
+                          style: quiet.copyWith(fontSize: 16),
+                        ),
                     ],
                   ),
-                )
-              : ListView.builder(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  itemCount: _presets.length,
-                  itemBuilder: (context, index) {
-                    final preset = _presets[index];
-                    final dateStr =
-                        DateFormat('dd/MM/yyyy HH:mm').format(preset.createdAt);
-                    return Card(
-                      color: cardDark,
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 8),
-                        title: Text(
-                          preset.name,
-                          style: const TextStyle(
-                            color: primaryTextColor,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                  if (preset.notes != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      preset.notes!,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ],
+                  if (preset.mediaPaths.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(children: [
+                        for (final (i, path) in preset.mediaPaths.indexed)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: GestureDetector(
+                              onTap: () => _showPhotos(preset.mediaPaths, i),
+                              child: PresetPhoto(path: path, size: 64),
+                            ),
                           ),
-                        ),
-                        subtitle: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 4),
-                            Text(
-                              dateStr,
-                              style: const TextStyle(
-                                  color: lightGrey, fontSize: 13),
-                            ),
-                            if (preset.notes != null) ...[
-                              const SizedBox(height: 2),
-                              Text(
-                                preset.notes!,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: secondaryTextColor, fontSize: 13),
-                              ),
-                            ],
-                            const SizedBox(height: 4),
-                            Text(
-                              '${AppLocalizations.of(context)!.water} ${preset.waterPerc}%  ${AppLocalizations.of(context)!.salt} ${preset.saltPerc}%  '
-                              '${AppLocalizations.of(context)!.yeast} ${preset.yeastPerc}% (${preset.yeastType == 'dry' ? AppLocalizations.of(context)!.yeastDry : AppLocalizations.of(context)!.yeastFresh})  ${AppLocalizations.of(context)!.oil} ${preset.oilPerc}%',
-                              style: const TextStyle(
-                                  color: lightGrey, fontSize: 12),
-                            ),
-                            _buildPresetPhotos(preset.mediaPaths),
-                          ],
-                        ),
-                        onTap: () => _loadPreset(preset),
-                        trailing: PopupMenuButton<String>(
-                          iconColor: secondaryTextColor,
-                          color: cardDark,
-                          onSelected: (action) {
-                            if (action == 'edit') _showEditDialog(preset);
-                            if (action == 'delete') _confirmDelete(preset);
-                          },
-                          itemBuilder: (context) => [
-                            PopupMenuItem(
-                              value: 'edit',
-                              child: Text(AppLocalizations.of(context)!.edit,
-                                  style: const TextStyle(color: primaryTextColor)),
-                            ),
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text(AppLocalizations.of(context)!.delete,
-                                  style: const TextStyle(color: Colors.redAccent)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                      ]),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            PopupMenuButton<VoidCallback>(
+              tooltip: _l10n.more,
+              iconColor: secondaryTextColor,
+              onSelected: (action) => action(),
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: () => _edit(preset),
+                  child: Text(_l10n.edit, style: const TextStyle(fontSize: 17)),
                 ),
+                PopupMenuItem(
+                  value: () => _delete(preset),
+                  child: Text(_l10n.delete,
+                      style:
+                          const TextStyle(fontSize: 17, color: dangerColor)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

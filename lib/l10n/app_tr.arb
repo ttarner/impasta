@@ -1,8 +1,6 @@
 {
   "@@locale": "tr",
-
   "appTitle": "Impasta",
-
   "ingredients": "Malzemeler",
   "flour": "Un",
   "water": "Su",
@@ -13,11 +11,8 @@
   "yeastFullDry": "Kuru Maya",
   "salt": "Tuz",
   "oil": "Yağ",
-  "doughBall": "Hamur topу",
-
   "rectangular": "Dikdörtgen",
   "circular": "Yuvarlak",
-
   "newPan": "Yeni tepsi",
   "widthCm": "Genişlik (cm)",
   "heightCm": "Yükseklik (cm)",
@@ -28,19 +23,17 @@
   "removePanConfirm": "{description} tepsisi kaldırılsın mı?",
   "@removePanConfirm": {
     "placeholders": {
-      "description": { "type": "String" }
+      "description": {
+        "type": "String"
+      }
     }
   },
-
   "add": "Ekle",
   "cancel": "İptal",
   "save": "Kaydet",
   "delete": "Sil",
   "edit": "Düzenle",
   "remove": "Kaldır",
-
-  "longPressToRestore": "Varsayılana döndürmek için basılı tutun",
-
   "savedPresets": "Kayıtlı ayarlar",
   "saved": "Kayıtlı",
   "saveCurrentParams": "Mevcut parametreleri kaydet",
@@ -52,25 +45,74 @@
   "deletePresetConfirm": "\"{name}\" silinsin mi?",
   "@deletePresetConfirm": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "presetDeleted": "\"{name}\" silindi",
   "@presetDeleted": {
     "placeholders": {
-      "name": { "type": "String" }
+      "name": {
+        "type": "String"
+      }
     }
   },
   "noPresets": "Kayıtlı ayar yok",
-  "noPresetsHint": "Mevcut parametreleri kaydetmek için\nkaydet simgesine dokunun",
-
+  "noPresetsHint": "Hamur oranlarınızı kaydedin,\nbir dahaki sefere hazır olsun",
   "takePhoto": "Fotoğraf çek",
   "pickFromGallery": "Galeriden seç",
-
   "dbError": "DB hatası: {error}",
   "@dbError": {
     "placeholders": {
-      "error": { "type": "String" }
+      "error": {
+        "type": "String"
+      }
     }
-  }
+  },
+  "pans": "Tepsiler",
+  "dough": "Hamur",
+  "thickness": "Kalınlık",
+  "thin": "İnce",
+  "medium": "Orta",
+  "thick": "Kalın",
+  "language": "Dil",
+  "editPan": "Tepsiyi düzenle",
+  "invalidNumber": "0'dan büyük bir sayı girin",
+  "restoreValue": "{value} değerine dön",
+  "@restoreValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "restore": "Sıfırla",
+  "resetPansConfirm": "Eklediğiniz tepsiler silinecek.",
+  "pickPansHint": "Kaç tepsi yapacağınızı seçin",
+  "increase": "{label} artır",
+  "@increase": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "decrease": "{label} azalt",
+  "@decrease": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "defaultPresetName": "{date} hamuru",
+  "@defaultPresetName": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "more": "Diğer"
 }

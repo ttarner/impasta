@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
 import 'ingredients.dart';
 
 enum PanShape { rectangular, circular }
@@ -33,20 +32,17 @@ class BakingPan {
   String getDescription() {
     switch (shape) {
       case PanShape.rectangular:
-        return '${dim1.round()} x ${dim2.round()} cm';
+        return '${_cm(dim1)} × ${_cm(dim2)} cm';
       case PanShape.circular:
-        return 'd ${dim1.round()} cm';
+        return 'Ø ${_cm(dim1)} cm';
     }
   }
 
-  IconData getIconData() {
-    switch (shape) {
-      case PanShape.rectangular:
-        return Icons.rectangle_rounded;
-      case PanShape.circular:
-        return Icons.circle;
-    }
-  }
+  static String _cm(double value) =>
+      value == value.roundToDouble() ? '${value.round()}' : '$value';
+
+  bool sameSizeAs(BakingPan other) =>
+      shape == other.shape && dim1 == other.dim1 && dim2 == other.dim2;
 
   Map<String, dynamic> toMap() => {
         'shape': shape.name,
@@ -60,20 +56,22 @@ class BakingPan {
         dim2: (map['dim2'] as num?)?.toDouble() ?? 0,
       );
 
+  /// Splits the dough of these pans into ingredients. Percentages are baker's
+  /// percentages (of the flour) and the parts add up to the dough weight.
   Ingredients calculateIngredients(
       PercIngredients percIngredients, double impastoRatio,
       {YeastType yeastType = YeastType.fresh}) {
-    int dough = getDough(impastoRatio) * counter.value();
-    int flour = (dough / (1 + (percIngredients.water.value() / 100))).round();
-    int water = dough - flour;
-    double yeastPerc = percIngredients.yeast.value();
-    int yeast = ((flour / 100) * yeastPerc).round();
-    if (yeastType == YeastType.dry) {
-      yeast = (yeast / 3).round();
-    }
-    int salt = ((flour / 100) * percIngredients.salt.value()).round();
-    int oil = ((flour / 100) * percIngredients.oil.value()).round();
-    return Ingredients(flour, water, yeast, salt, oil);
+    final dough = area * impastoRatio * counter.value();
+    final water = percIngredients.water.value() / 100;
+    final salt = percIngredients.salt.value() / 100;
+    final oil = percIngredients.oil.value() / 100;
+    // The percentage is for fresh yeast; dry yeast takes a third of it.
+    final yeast = percIngredients.yeast.value() /
+        100 /
+        (yeastType == YeastType.dry ? 3 : 1);
+    final flour = dough / (1 + water + yeast + salt + oil);
+    return Ingredients(
+        flour, flour * water, flour * yeast, flour * salt, flour * oil);
   }
 }
 
